@@ -152,6 +152,8 @@ Or use the built output (`node dist/stdio/client.js`) if you've run `npm run bui
 
 > **Gotcha:** the LibreTime list endpoints ignore query-string filters (e.g. `?playlist=5`, `?block=38` still return every row). Always filter the parsed result client-side.
 
+> **Never write NULL fades.** The API accepts `fade_in` / `fade_out` = null (or omitted) on schedule items and playlist contents and stores NULL; the DB default `00:00:00` is not used. The legacy scheduler copies playlist fades into the schedule unchanged, and LibreTime playout crashes on a single NULL fade in its 24 h window (`time.fromisoformat(None)`): it then keeps its last good schedule, so everything filled later goes silent (2026-12-07: 4.5 h of dead air). Any tool that creates schedule or playlist items must send the station defaults from `getDefaultFades()` (`src/fades.ts`, same values as the UI) and, for schedule items, a real `position_status` (1 inside the show, 2 overrunning its end; 0 means "outside"). The same applies to one-off scripts that POST to the API directly: use `schedule_file` / `add_to_playlist` instead.
+
 ## Current Tools
 
 | Tool | Server | LibreTime Endpoint |
