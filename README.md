@@ -30,7 +30,9 @@ Tools are organised into subdirectories under `src/tools/` — one file per tool
 
 **Shows & scheduling (admin)**
 - `create_show` — create a new show
-- `schedule_file` — schedule an uploaded file into a show instance
+- `schedule_file` — schedule an uploaded file into a show instance (station default fades, position status from the show bounds)
+
+> **Schedule through these tools, not raw API calls.** The LibreTime API stores NULL fades when `fade_in` / `fade_out` are omitted, and LibreTime playout then fails to load the whole schedule (dead air). `schedule_file` and `add_to_playlist` send the station default fades like the web UI does.
 
 **Playlists (admin)**
 - `get_playlists` — list all playlists
