@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { librePost } from '../../libretime.js'
 import { toolText } from '../../tool-response.js'
 import { PlaylistContentSchema } from './types.js'
+import { getDefaultFades } from '../../fades.js'
 
 export function register(server: McpServer) {
   server.tool(
@@ -21,6 +22,9 @@ export function register(server: McpServer) {
 
       const kind = stream_id !== undefined ? 1 : 0
 
+      // The legacy scheduler copies these fades into the schedule as-is
+      const fades = await getDefaultFades()
+
       const raw = await librePost('/api/v2/playlist-contents', {
         playlist: playlist_id,
         file: file_id ?? null,
@@ -30,8 +34,8 @@ export function register(server: McpServer) {
         offset: 0,
         cue_in: '0:00:00.000000',
         cue_out: null,
-        fade_in: null,
-        fade_out: null,
+        fade_in: fades.fade_in,
+        fade_out: fades.fade_out,
       })
 
       const content = PlaylistContentSchema.parse(raw)
