@@ -4,20 +4,11 @@ import { libreGet, librePost } from '../../libretime.js'
 import { toolText } from '../../tool-response.js'
 import { ScheduleItemSchema, ShowInstanceSchema } from './types.js'
 import { LibreFileSchema } from '../files/types.js'
-
-// Fallback used by the LibreTime legacy UI when the preference is unset
-// (Application_Model_Preference::GetDefaultFadeIn / GetDefaultFadeOut).
-const LEGACY_DEFAULT_FADE_SECONDS = 0.5
+import { getDefaultFades } from '../../fades.js'
 
 // LibreTime position_status values (see PositionStatusEnum in schema.yml)
 const POSITION_STATUS_INSIDE = 1
 const POSITION_STATUS_BOUNDARY = 2
-
-const PreferenceSchema = z.object({
-  key: z.string().nullable(),
-  value: z.string().nullable(),
-  user: z.number().nullable(),
-}).passthrough()
 
 // LibreTime duration format: "H:MM:SS.ffffff" → milliseconds
 function parseDurationMs(length: string | null): number | null {
@@ -27,41 +18,6 @@ function parseDurationMs(length: string | null): number | null {
   const [, h, m, s, frac] = match
   const ms = Math.round(parseInt(frac.padEnd(3, '0').slice(0, 3)))
   return (parseInt(h) * 3600 + parseInt(m) * 60 + parseInt(s)) * 1000 + ms
-}
-
-/**
- * Converts a fade duration in seconds to the "HH:MM:SS.ffffff" time format
- * expected by the schedule fade_in / fade_out fields.
- */
-export function secondsToTime(seconds: number): string {
-  const micros = Math.round(seconds * 1_000_000)
-  const h = Math.floor(micros / 3_600_000_000)
-  const m = Math.floor((micros % 3_600_000_000) / 60_000_000)
-  const s = Math.floor((micros % 60_000_000) / 1_000_000)
-  const frac = micros % 1_000_000
-  const pad = (n: number, len = 2) => String(n).padStart(len, '0')
-  return `${pad(h)}:${pad(m)}:${pad(s)}.${pad(frac, 6)}`
-}
-
-/**
- * Reads the station default track fades (default_fade_in / default_fade_out
- * preferences, in seconds), the same values the LibreTime UI applies when
- * scheduling. The API leaves fades NULL when they are omitted, and NULL fades
- * make LibreTime playout fail to load the whole schedule.
- */
-async function getDefaultFades(): Promise<{ fade_in: string, fade_out: string }> {
-  const prefs = z.array(PreferenceSchema).parse(await libreGet('/api/v2/preferences'))
-
-  const read = (key: string): number => {
-    const raw = prefs.find((p) => p.key === key && p.user === null)?.value
-    const value = raw ? parseFloat(raw) : NaN
-    return Number.isFinite(value) && value >= 0 ? value : LEGACY_DEFAULT_FADE_SECONDS
-  }
-
-  return {
-    fade_in: secondsToTime(read('default_fade_in')),
-    fade_out: secondsToTime(read('default_fade_out')),
-  }
 }
 
 export function register(server: McpServer) {

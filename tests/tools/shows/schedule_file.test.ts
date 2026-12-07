@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { register, secondsToTime } from '../../../src/tools/shows/schedule_file.js'
+import { register } from '../../../src/tools/shows/schedule_file.js'
+import { secondsToTime } from '../../../src/fades.js'
 import { createTestClient, parseResult, jsonResponse } from '../../helpers.js'
 
 const FILE = {
